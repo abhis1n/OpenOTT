@@ -75,13 +75,15 @@ public:
         const float dx = static_cast<float> (std::sin (angleRad));
         const float dy = static_cast<float> (-std::cos (angleRad));
 
-        const float outerR = (24.0f - 3.5f) * scale;
-        const float innerR = outerR * 0.45454545f;
+        const float outerRx = (24.0f - 3.5f) * scale;
+        const float outerRy = (24.5f - 3.5f) * scale;
+        const float innerRx = outerRx * 0.45454545f + 1.0f;
+        const float innerRy = outerRy * 0.45454545f + 1.0f;
 
-        const float x1 = cx + dx * innerR;
-        const float y1 = cy + dy * innerR;
-        const float x2 = cx + dx * outerR;
-        const float y2 = cy + dy * outerR;
+        const float x1 = cx + dx * innerRx;
+        const float y1 = cy + dy * innerRy;
+        const float x2 = cx + dx * outerRx;
+        const float y2 = cy + dy * outerRy;
 
         const float shadowY1 = 3.0f * scale;
         const float shadowY2 = 1.5f * scale;
@@ -94,8 +96,8 @@ public:
             p.startNewSubPath (x1, y1 + yOff);
             p.lineTo (x2, y2 + yOff);
             g.setColour (colour);
-            g.strokePath (p, juce::PathStrokeType (thickness, juce::PathStrokeType::curved,
-                                                    juce::PathStrokeType::rounded));
+            g.strokePath (p, juce::PathStrokeType (thickness, juce::PathStrokeType::mitered,
+                                                    juce::PathStrokeType::butt));
         };
 
         drawNotch (shadowY1, thickShadow, juce::Colour (0x2c0f1010));
