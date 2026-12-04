@@ -272,6 +272,12 @@ void OpenOTTAudioProcessorEditor::paintOverChildren (juce::Graphics& g)
     if (! isResizingOverlayActive)
         return;
 
+    if (bgImage.isValid())
+    {
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (bgImage, getLocalBounds().toFloat());
+    }
+
     const float boxW = std::min (260.0f, static_cast<float> (getWidth()) - 16.0f);
     const float boxH = 44.0f;
     const auto box = getLocalBounds().toFloat().withSizeKeepingCentre (boxW, boxH).toNearestInt();
@@ -279,8 +285,9 @@ void OpenOTTAudioProcessorEditor::paintOverChildren (juce::Graphics& g)
     g.setColour (juce::Colour (0xff7f7f7f));
     g.fillRect (box);
 
+    // VSTGUI kNormalFontBig/kNormalFont use "Arial" at 18/12 UnitPixel (Arial winAscent+winDescent = 2288/2048 of em)
     const float scaleFontEm = (uiScale > 0.5f) ? 18.0f : 12.0f;
-    g.setFont (juce::Font (juce::FontOptions (scaleFontEm * (2400.0f / 2048.0f))));
+    g.setFont (juce::Font (juce::FontOptions ("Arial", scaleFontEm * (2288.0f / 2048.0f), juce::Font::plain)));
 
     g.setColour (juce::Colour (0xff000000));
     g.drawText (resizeOverlayText, box.translated (0, 2), juce::Justification::centred, false);
