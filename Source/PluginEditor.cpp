@@ -40,7 +40,7 @@ struct LogicalRect
 
 constexpr LogicalRect kZoomCornerRect { 0, 0, 64, 64 };
 constexpr LogicalRect kResizeCornerRect { 552, 812, 64, 64 };
-constexpr LogicalRect kBannerRect { 50, 96, 378, 23 };
+constexpr LogicalRect kBannerRect { 50, 92, 405, 32 };
 constexpr LogicalRect kXferLogoRect { 446, 38, 132, 87 };
 
 constexpr std::array<LogicalRect, 6> kMainKnobRects {{
@@ -53,12 +53,12 @@ constexpr std::array<LogicalRect, 6> kMainKnobRects {{
 }};
 
 constexpr std::array<LogicalRect, 6> kMainReadoutRects {{
-    { 60,  302, 80, 24 },
-    { 200, 302, 80, 24 },
-    { 340, 302, 80, 24 },
-    { 480, 302, 80, 24 },
-    { 180, 822, 80, 24 },
-    { 340, 822, 80, 24 }
+    { 50,  298, 100, 30 },
+    { 190, 298, 100, 30 },
+    { 330, 298, 100, 30 },
+    { 470, 298, 100, 30 },
+    { 170, 818, 100, 30 },
+    { 330, 818, 100, 30 }
 }};
 
 // Order: 0 = Low (bottom row), 1 = Mid (middle row), 2 = High (top row)
@@ -69,9 +69,9 @@ constexpr std::array<LogicalRect, 3> kBandMeterRects {{
 }};
 
 constexpr std::array<LogicalRect, 3> kBandDeltaRects {{
-    { 16, 588, 60, 52 },
-    { 16, 492, 60, 52 },
-    { 16, 396, 60, 52 }
+    { 12, 588, 72, 52 },
+    { 12, 492, 72, 52 },
+    { 12, 396, 72, 52 }
 }};
 
 constexpr std::array<LogicalRect, 3> kBandGainKnobRects {{
@@ -121,6 +121,7 @@ OpenOTTAudioProcessorEditor::OpenOTTAudioProcessorEditor (OpenOTTAudioProcessor&
         bandGainDeltaLabels[b] = std::make_unique<juce::Label>();
         bandGainDeltaLabels[b]->setBorderSize (juce::BorderSize<int> (0));
         bandGainDeltaLabels[b]->setJustificationType (juce::Justification::centred);
+        bandGainDeltaLabels[b]->setMinimumHorizontalScale (1.0f);
         bandGainDeltaLabels[b]->setColour (juce::Label::textColourId, juce::Colour (0xffe3e4c9));
         bandGainDeltaLabels[b]->setText ("0.0", juce::dontSendNotification);
         bandGainDeltaLabels[b]->setInterceptsMouseClicks (false, false);
@@ -129,6 +130,7 @@ OpenOTTAudioProcessorEditor::OpenOTTAudioProcessorEditor (OpenOTTAudioProcessor&
 
     bannerLabel.setBorderSize (juce::BorderSize<int> (0));
     bannerLabel.setJustificationType (juce::Justification::centredLeft);
+    bannerLabel.setMinimumHorizontalScale (1.0f);
     bannerLabel.setColour (juce::Label::textColourId, juce::Colour (0xff2b2722));
     bannerLabel.setText ("MULTIBAND UP/DOWN COMPRESSOR", juce::dontSendNotification);
     bannerLabel.setInterceptsMouseClicks (false, false);
@@ -147,9 +149,13 @@ OpenOTTAudioProcessorEditor::OpenOTTAudioProcessorEditor (OpenOTTAudioProcessor&
     {
         const int dx = screenPos.x - resizeDragStartScreen.x;
         const int dy = screenPos.y - resizeDragStartScreen.y;
-        const float rawDelta = static_cast<float> (dx + dy * (static_cast<float> (kBaseWidth) / static_cast<float> (kBaseHeight))) * 0.5f;
+        const float aspect = static_cast<float> (kBaseWidth) / static_cast<float> (kBaseHeight);
+        const float scaledDy = static_cast<float> (dy) * aspect;
+        const float rawDelta = (std::abs (static_cast<float> (dx)) >= std::abs (scaledDy))
+                             ? static_cast<float> (dx)
+                             : scaledDy;
         const float proposedWidth = static_cast<float> (resizeDragStartWidth) + rawDelta;
-        setUIScale (proposedWidth / static_cast<float> (kBaseWidth));
+        setUIScale (proposedWidth / static_cast<float> (kBaseWidth), false);
         updateScaleOverlayText();
         repaint();
     };
@@ -216,32 +222,38 @@ void OpenOTTAudioProcessorEditor::paintOverChildren (juce::Graphics& g)
     g.setColour (juce::Colour (0xd00b1014));
     g.fillRoundedRectangle (box, 6.0f * uiScale);
 
-    g.setFont (ott::makeUIFont (robotoTypeface, 20.0f * uiScale));
+    const float scaleFontEm = (uiScale > 0.5f) ? 18.0f : 12.0f;
+    g.setFont (ott::makeUIFont (robotoTypeface, scaleFontEm));
     g.setColour (juce::Colour (0xffffbd30));
     g.drawText (resizeOverlayText, box.toNearestInt(), juce::Justification::centred, false);
 }
 
 void OpenOTTAudioProcessorEditor::resized()
 {
+    if (getWidth() > 0)
+        uiScale = juce::jlimit (kMinScale, kMaxScale, static_cast<float> (getWidth()) / static_cast<float> (kBaseWidth));
+
     const float s = uiScale;
+    const float uiFontEm = 24.0f * s;
+    const auto uiFont = ott::makeUIFont (robotoTypeface, uiFontEm);
 
     for (size_t i = 0; i < 6; ++i)
     {
         mainKnobs[i]->setBounds (kMainKnobRects[i].scaled (s));
         mainValueReadouts[i]->setBounds (kMainReadoutRects[i].scaled (s));
+        mainValueReadouts[i]->setFontEmHeight (uiFontEm);
     }
 
-    const auto deltaFont = ott::makeUIFont (robotoTypeface, 21.0f * s);
     for (size_t b = 0; b < 3; ++b)
     {
         bandMeters[b]->setBounds (kBandMeterRects[b].scaled (s));
         bandGainDeltaLabels[b]->setBounds (kBandDeltaRects[b].scaled (s));
-        bandGainDeltaLabels[b]->setFont (deltaFont);
+        bandGainDeltaLabels[b]->setFont (uiFont);
         bandGainKnobs[b]->setBounds (kBandGainKnobRects[b].scaled (s));
     }
 
     bannerLabel.setBounds (kBannerRect.scaled (s));
-    bannerLabel.setFont (ott::makeUIFont (robotoTypeface, 20.0f * s));
+    bannerLabel.setFont (uiFont);
 
     resizeHandle.setBounds (kResizeCornerRect.scaled (s));
 }

@@ -185,6 +185,16 @@ inline juce::String formatParameterValue (int index, float v)
     }
 }
 
+inline juce::String formatParameterDisplayWithUnit (int index, float v)
+{
+    const auto& table = getParamTable();
+    const juce::String valueStr = formatParameterValue (index, v);
+    const char* unit = table[static_cast<size_t> (index)].label;
+    if (unit != nullptr && unit[0] != '\0')
+        return valueStr + " " + unit;
+    return valueStr;
+}
+
 inline float parseParameterValue (int index, const juce::String& text)
 {
     const auto trimmed = text.trim();

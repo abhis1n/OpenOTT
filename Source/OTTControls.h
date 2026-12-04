@@ -29,12 +29,14 @@ inline double computeUpThreshDb (int band, float threshNorm) noexcept
     return (static_cast<double> (threshNorm) - 0.5) * 48.0 - kOffsets[band];
 }
 
-inline juce::Font makeUIFont (const juce::Typeface::Ptr& typeface, float heightPx)
+inline juce::Font makeUIFont (const juce::Typeface::Ptr& typeface, float emHeightPx)
 {
+    // Scale TTF unitsPerEm (2048) to JUCE ascent+descent (1900 - (-500) = 2400) so em size matches VSTGUI/GDI
+    constexpr float kEmToJuceHeight = 2400.0f / 2048.0f;
     if (typeface != nullptr)
-        return juce::Font (juce::FontOptions (typeface).withHeight (heightPx));
+        return juce::Font (juce::FontOptions (typeface).withHeight (emHeightPx * kEmToJuceHeight));
 
-    return juce::Font (juce::FontOptions (heightPx, juce::Font::bold));
+    return juce::Font (juce::FontOptions (emHeightPx * kEmToJuceHeight, juce::Font::bold));
 }
 
 /**
@@ -184,6 +186,7 @@ public:
     {
         setBorderSize (juce::BorderSize<int> (0));
         setJustificationType (juce::Justification::centred);
+        setMinimumHorizontalScale (1.0f);
         setEditable (true, true, false);
         setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
         setColour (juce::Label::textColourId, juce::Colour (0xffe4d9c9));
@@ -207,9 +210,15 @@ public:
         syncFromParameter();
     }
 
+    void setFontEmHeight (float emHeightPx)
+    {
+        currentEmHeightPx = emHeightPx;
+        setFont (makeUIFont (fontTypeface, currentEmHeightPx));
+    }
+
     void resized() override
     {
-        setFont (makeUIFont (fontTypeface, static_cast<float> (getHeight()) * 0.88f));
+        setFont (makeUIFont (fontTypeface, currentEmHeightPx));
     }
 
     void syncFromParameter()
@@ -220,7 +229,7 @@ public:
         const auto& table = getParamTable();
         if (const auto* raw = apvts.getRawParameterValue (table[static_cast<size_t> (paramIndex)].id))
         {
-            const juce::String formatted = formatParameterValue (paramIndex, raw->load (std::memory_order_relaxed));
+            const juce::String formatted = formatParameterDisplayWithUnit (paramIndex, raw->load (std::memory_order_relaxed));
             if (getText() != formatted)
                 setText (formatted, juce::dontSendNotification);
         }
@@ -230,6 +239,7 @@ private:
     int paramIndex;
     juce::AudioProcessorValueTreeState& apvts;
     juce::Typeface::Ptr fontTypeface;
+    float currentEmHeightPx = 24.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OTTValueReadout)
 };
