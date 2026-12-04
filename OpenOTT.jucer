@@ -11,6 +11,8 @@
             file="Source/BandCompressor.h"/>
       <FILE id="OttXf1" name="CrossoverFilters.h" compile="0" resource="0"
             file="Source/CrossoverFilters.h"/>
+      <FILE id="OttCt1" name="OTTControls.h" compile="0" resource="0"
+            file="Source/OTTControls.h"/>
       <FILE id="OttPm1" name="OTTParameters.h" compile="0" resource="0"
             file="Source/OTTParameters.h"/>
       <FILE id="uxtrJF" name="PluginProcessor.cpp" compile="1" resource="0"

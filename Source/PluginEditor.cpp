@@ -1,40 +1,344 @@
-/*
-  ==============================================================================
-
-    This file contains the basic framework code for a JUCE plugin editor.
-
-  ==============================================================================
-*/
-
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <array>
+#include <cstdio>
+
+namespace
+{
+
+constexpr int kBaseWidth  = 620;
+constexpr int kBaseHeight = 880;
+constexpr float kMinScale = 0.5f;
+constexpr float kMaxScale = 2.0f;
+
+constexpr std::array<int, 6> kMainKnobParamIds {{
+    ott::kDepth, ott::kTime, ott::kInGain, ott::kOutGain, ott::kUpwdStrgth, ott::kDnwdStrgth
+}};
+
+constexpr std::array<int, 3> kBandGainParamIds {{
+    ott::kGainL, ott::kGainM, ott::kGainH
+}};
+
+struct LogicalRect
+{
+    int x;
+    int y;
+    int w;
+    int h;
+
+    juce::Rectangle<int> scaled (float s) const noexcept
+    {
+        return {
+            juce::roundToInt (static_cast<float> (x) * s),
+            juce::roundToInt (static_cast<float> (y) * s),
+            juce::roundToInt (static_cast<float> (w) * s),
+            juce::roundToInt (static_cast<float> (h) * s)
+        };
+    }
+};
+
+constexpr LogicalRect kZoomCornerRect { 0, 0, 64, 64 };
+constexpr LogicalRect kResizeCornerRect { 552, 812, 64, 64 };
+constexpr LogicalRect kBannerRect { 50, 96, 378, 23 };
+constexpr LogicalRect kXferLogoRect { 446, 38, 132, 87 };
+
+constexpr std::array<LogicalRect, 6> kMainKnobRects {{
+    { 60,  180, 80, 102 },
+    { 200, 180, 80, 102 },
+    { 340, 180, 80, 102 },
+    { 480, 180, 80, 102 },
+    { 180, 700, 80, 102 },
+    { 340, 700, 80, 102 }
+}};
+
+constexpr std::array<LogicalRect, 6> kMainReadoutRects {{
+    { 60,  302, 80, 24 },
+    { 200, 302, 80, 24 },
+    { 340, 302, 80, 24 },
+    { 480, 302, 80, 24 },
+    { 180, 822, 80, 24 },
+    { 340, 822, 80, 24 }
+}};
+
+// Order: 0 = Low (bottom row), 1 = Mid (middle row), 2 = High (top row)
+constexpr std::array<LogicalRect, 3> kBandMeterRects {{
+    { 108, 588, 368, 52 },
+    { 108, 492, 368, 52 },
+    { 108, 396, 368, 52 }
+}};
+
+constexpr std::array<LogicalRect, 3> kBandDeltaRects {{
+    { 16, 588, 60, 52 },
+    { 16, 492, 60, 52 },
+    { 16, 396, 60, 52 }
+}};
+
+constexpr std::array<LogicalRect, 3> kBandGainKnobRects {{
+    { 494, 574, 80, 80 },
+    { 494, 478, 80, 80 },
+    { 494, 382, 80, 80 }
+}};
+
+} // namespace
 
 //==============================================================================
 OpenOTTAudioProcessorEditor::OpenOTTAudioProcessorEditor (OpenOTTAudioProcessor& p)
     : AudioProcessorEditor (&p), audioProcessor (p)
 {
-    // Make sure that before the constructor has finished, you've set the
-    // editor's size to whatever you need it to be.
-    setSize (400, 300);
+    bgImage = juce::ImageCache::getFromMemory (BinaryData::background_png, BinaryData::background_pngSize);
+    knobBaseImage = juce::ImageCache::getFromMemory (BinaryData::knob_base_png, BinaryData::knob_base_pngSize);
+    knobRingImage = juce::ImageCache::getFromMemory (BinaryData::knob_ring_png, BinaryData::knob_ring_pngSize);
+    robotoTypeface = juce::Typeface::createSystemTypefaceFor (BinaryData::RobotoCondensedBold_ttf,
+                                                              BinaryData::RobotoCondensedBold_ttfSize);
+
+    auto& apvts = audioProcessor.getAPVTS();
+    const auto& paramTable = ott::getParamTable();
+
+    for (size_t i = 0; i < 6; ++i)
+    {
+        const int pIdx = kMainKnobParamIds[i];
+        mainKnobs[i] = std::make_unique<ott::OTTMainKnob> (pIdx, knobBaseImage);
+        addAndMakeVisible (*mainKnobs[i]);
+        mainKnobAttachments[i] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (
+            apvts, paramTable[static_cast<size_t> (pIdx)].id, *mainKnobs[i]);
+
+        mainValueReadouts[i] = std::make_unique<ott::OTTValueReadout> (pIdx, apvts, robotoTypeface);
+        addAndMakeVisible (*mainValueReadouts[i]);
+    }
+
+    for (size_t b = 0; b < 3; ++b)
+    {
+        const int gIdx = kBandGainParamIds[b];
+        bandGainKnobs[b] = std::make_unique<ott::OTTScreenKnob> (gIdx, knobRingImage);
+        addAndMakeVisible (*bandGainKnobs[b]);
+        bandGainAttachments[b] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (
+            apvts, paramTable[static_cast<size_t> (gIdx)].id, *bandGainKnobs[b]);
+
+        bandMeters[b] = std::make_unique<ott::OTTVUMeter> (static_cast<int> (b), apvts);
+        addAndMakeVisible (*bandMeters[b]);
+
+        bandGainDeltaLabels[b] = std::make_unique<juce::Label>();
+        bandGainDeltaLabels[b]->setBorderSize (juce::BorderSize<int> (0));
+        bandGainDeltaLabels[b]->setJustificationType (juce::Justification::centred);
+        bandGainDeltaLabels[b]->setColour (juce::Label::textColourId, juce::Colour (0xffe3e4c9));
+        bandGainDeltaLabels[b]->setText ("0.0", juce::dontSendNotification);
+        bandGainDeltaLabels[b]->setInterceptsMouseClicks (false, false);
+        addAndMakeVisible (*bandGainDeltaLabels[b]);
+    }
+
+    bannerLabel.setBorderSize (juce::BorderSize<int> (0));
+    bannerLabel.setJustificationType (juce::Justification::centredLeft);
+    bannerLabel.setColour (juce::Label::textColourId, juce::Colour (0xff2b2722));
+    bannerLabel.setText ("MULTIBAND UP/DOWN COMPRESSOR", juce::dontSendNotification);
+    bannerLabel.setInterceptsMouseClicks (false, false);
+    addAndMakeVisible (bannerLabel);
+
+    resizeHandle.onDragStart = [this] (juce::Point<int> screenPos)
+    {
+        resizeDragStartScreen = screenPos;
+        resizeDragStartWidth = getWidth();
+        isResizingOverlayActive = true;
+        updateScaleOverlayText();
+        repaint();
+    };
+
+    resizeHandle.onDragMove = [this] (juce::Point<int> screenPos)
+    {
+        const int dx = screenPos.x - resizeDragStartScreen.x;
+        const int dy = screenPos.y - resizeDragStartScreen.y;
+        const float rawDelta = static_cast<float> (dx + dy * (static_cast<float> (kBaseWidth) / static_cast<float> (kBaseHeight))) * 0.5f;
+        const float proposedWidth = static_cast<float> (resizeDragStartWidth) + rawDelta;
+        setUIScale (proposedWidth / static_cast<float> (kBaseWidth));
+        updateScaleOverlayText();
+        repaint();
+    };
+
+    resizeHandle.onDragEnd = [this]
+    {
+        isResizingOverlayActive = false;
+        repaint();
+    };
+
+    addAndMakeVisible (resizeHandle);
+
+    setResizable (false, false);
+    setUIScale (1.0f);
+    startTimer (33);
 }
 
 OpenOTTAudioProcessorEditor::~OpenOTTAudioProcessorEditor()
 {
+    stopTimer();
 }
 
 //==============================================================================
+void OpenOTTAudioProcessorEditor::setUIScale (float newScale)
+{
+    uiScale = juce::jlimit (kMinScale, kMaxScale, newScale);
+    const int targetW = juce::roundToInt (static_cast<float> (kBaseWidth) * uiScale);
+    const int targetH = juce::roundToInt (static_cast<float> (kBaseHeight) * uiScale);
+    setSize (targetW, targetH);
+}
+
+void OpenOTTAudioProcessorEditor::updateScaleOverlayText()
+{
+    char buf[64] {};
+    std::snprintf (buf, sizeof (buf), "Scale to: %.1f%% (%ix%i)",
+                   static_cast<double> (uiScale * 100.0f), getWidth(), getHeight());
+    resizeOverlayText = buf;
+}
+
 void OpenOTTAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    // (Our component is opaque, so we must completely fill the background with a solid colour)
-    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
+    if (bgImage.isValid())
+    {
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (bgImage, getLocalBounds().toFloat());
+    }
+    else
+    {
+        g.fillAll (juce::Colour (0xff20262c));
+    }
+}
 
-    g.setColour (juce::Colours::white);
-    g.setFont (juce::FontOptions (15.0f));
-    g.drawFittedText ("Hello World!", getLocalBounds(), juce::Justification::centred, 1);
+void OpenOTTAudioProcessorEditor::paintOverChildren (juce::Graphics& g)
+{
+    if (! isResizingOverlayActive)
+        return;
+
+    const auto box = getLocalBounds().toFloat().withSizeKeepingCentre (getWidth() * 0.68f, 38.0f * uiScale);
+    g.setColour (juce::Colour (0xd00b1014));
+    g.fillRoundedRectangle (box, 6.0f * uiScale);
+
+    g.setFont (ott::makeUIFont (robotoTypeface, 20.0f * uiScale));
+    g.setColour (juce::Colour (0xffffbd30));
+    g.drawText (resizeOverlayText, box.toNearestInt(), juce::Justification::centred, false);
 }
 
 void OpenOTTAudioProcessorEditor::resized()
 {
-    // This is generally where you'll want to lay out the positions of any
-    // subcomponents in your editor..
+    const float s = uiScale;
+
+    for (size_t i = 0; i < 6; ++i)
+    {
+        mainKnobs[i]->setBounds (kMainKnobRects[i].scaled (s));
+        mainValueReadouts[i]->setBounds (kMainReadoutRects[i].scaled (s));
+    }
+
+    const auto deltaFont = ott::makeUIFont (robotoTypeface, 21.0f * s);
+    for (size_t b = 0; b < 3; ++b)
+    {
+        bandMeters[b]->setBounds (kBandMeterRects[b].scaled (s));
+        bandGainDeltaLabels[b]->setBounds (kBandDeltaRects[b].scaled (s));
+        bandGainDeltaLabels[b]->setFont (deltaFont);
+        bandGainKnobs[b]->setBounds (kBandGainKnobRects[b].scaled (s));
+    }
+
+    bannerLabel.setBounds (kBannerRect.scaled (s));
+    bannerLabel.setFont (ott::makeUIFont (robotoTypeface, 20.0f * s));
+
+    resizeHandle.setBounds (kResizeCornerRect.scaled (s));
+}
+
+void OpenOTTAudioProcessorEditor::mouseDown (const juce::MouseEvent& e)
+{
+    const float s = uiScale;
+    const auto pt = e.getPosition();
+
+    if (e.mods.isPopupMenu())
+    {
+        showZoomAndOptionsMenu();
+        return;
+    }
+
+    if (kZoomCornerRect.scaled (s).contains (pt))
+    {
+        showZoomAndOptionsMenu();
+        return;
+    }
+
+    if (kBannerRect.scaled (s).contains (pt))
+    {
+        if (e.mods.isShiftDown())
+        {
+            setUIScale (0.5f);
+            return;
+        }
+
+        bannerShowUrl = ! bannerShowUrl;
+        bannerResetTicks = 45;
+        bannerLabel.setText (bannerShowUrl ? "WWW.XFERRECORDS.COM" : "VERSION 1.37", juce::dontSendNotification);
+        return;
+    }
+
+    if (kXferLogoRect.scaled (s).contains (pt))
+    {
+        juce::URL ("https://www.xferrecords.com/").launchInDefaultBrowser();
+        return;
+    }
+}
+
+void OpenOTTAudioProcessorEditor::showZoomAndOptionsMenu()
+{
+    juce::PopupMenu menu;
+    static constexpr float kScales[] = { 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f };
+    static constexpr const char* kLabels[] = { "50%", "75%", "100%", "125%", "150%", "175%", "200%" };
+
+    for (int i = 0; i < 7; ++i)
+    {
+        const bool isCurrent = std::abs (uiScale - kScales[i]) < 0.02f;
+        menu.addItem (i + 1, kLabels[i], true, isCurrent);
+    }
+
+    auto& apvts = audioProcessor.getAPVTS();
+    const bool cleanXovActive = apvts.getRawParameterValue (ott::ParamIDs::cleanXov)->load() > 0.5f;
+    const bool bypassActive = apvts.getRawParameterValue (ott::ParamIDs::bypass)->load() > 0.5f;
+
+    menu.addSeparator();
+    menu.addItem (100, "Clean XOV (LR4 Crossover)", true, cleanXovActive);
+    menu.addItem (101, "Bypass", true, bypassActive);
+
+    auto safeThis = juce::Component::SafePointer<OpenOTTAudioProcessorEditor> (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this),
+        [safeThis] (int choice)
+        {
+            if (safeThis == nullptr || choice == 0)
+                return;
+
+            if (choice >= 1 && choice <= 7)
+            {
+                safeThis->setUIScale (kScales[choice - 1]);
+            }
+            else if (choice == 100 || choice == 101)
+            {
+                const char* paramId = (choice == 100) ? ott::ParamIDs::cleanXov : ott::ParamIDs::bypass;
+                if (auto* param = safeThis->audioProcessor.getAPVTS().getParameter (paramId))
+                {
+                    const bool cur = param->getValue() > 0.5f;
+                    param->beginChangeGesture();
+                    param->setValueNotifyingHost (cur ? 0.0f : 1.0f);
+                    param->endChangeGesture();
+                }
+            }
+        });
+}
+
+void OpenOTTAudioProcessorEditor::timerCallback()
+{
+    for (auto& readout : mainValueReadouts)
+        readout->syncFromParameter();
+
+    char buf[24] {};
+    for (int b = 0; b < 3; ++b)
+    {
+        const float rmsLin = audioProcessor.getBandMeterRmsLin (b);
+        const float grLin  = audioProcessor.getBandGainReductionLin (b);
+        bandMeters[static_cast<size_t> (b)]->updateMetrics (rmsLin, grLin);
+
+        std::snprintf (buf, sizeof (buf), "%.01f", static_cast<double> (bandMeters[static_cast<size_t> (b)]->getCurrentGrDb()));
+        bandGainDeltaLabels[static_cast<size_t> (b)]->setText (buf, juce::dontSendNotification);
+    }
+
+    if (bannerResetTicks > 0 && --bannerResetTicks == 0)
+        bannerLabel.setText ("MULTIBAND UP/DOWN COMPRESSOR", juce::dontSendNotification);
 }
