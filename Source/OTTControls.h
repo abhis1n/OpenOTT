@@ -40,21 +40,71 @@ inline juce::Font makeUIFont (const juce::Typeface::Ptr& typeface, float emHeigh
 }
 
 /**
- * Main rotary knob matching CCustomOTTMainKnob (knob_base.png + 3-pass antialiased pointer notch).
+ * Shared rotary slider behavior for OTT knobs (Ctrl+left-click resets to default).
  */
-class OTTMainKnob : public juce::Slider
+class OTTBaseKnob : public juce::Slider
 {
 public:
-    OTTMainKnob (int parameterIndex, juce::Image baseSprite)
-        : paramIndex (parameterIndex), knobBase (std::move (baseSprite))
+    explicit OTTBaseKnob (int parameterIndex, int dragSensitivity)
+        : paramIndex (parameterIndex)
     {
         setSliderStyle (juce::Slider::RotaryVerticalDrag);
         setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
-        setMouseDragSensitivity (200);
+        setMouseDragSensitivity (dragSensitivity);
         setRange (0.0, 1.0, 0.0);
 
         const auto& table = getParamTable();
         setDoubleClickReturnValue (true, table[static_cast<size_t> (paramIndex)].defaultValue);
+    }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (e.mods.isLeftButtonDown() && e.mods.isCtrlDown() && ! e.mods.isAltDown() && ! e.mods.isShiftDown())
+        {
+            suppressDragAfterReset = true;
+            const auto& table = getParamTable();
+            setValue (table[static_cast<size_t> (paramIndex)].defaultValue, juce::sendNotificationSync);
+            return;
+        }
+
+        suppressDragAfterReset = false;
+        juce::Slider::mouseDown (e);
+    }
+
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        if (! suppressDragAfterReset)
+            juce::Slider::mouseDrag (e);
+    }
+
+    void mouseUp (const juce::MouseEvent& e) override
+    {
+        if (suppressDragAfterReset)
+        {
+            suppressDragAfterReset = false;
+            return;
+        }
+        juce::Slider::mouseUp (e);
+    }
+
+protected:
+    int paramIndex = 0;
+
+private:
+    bool suppressDragAfterReset = false;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OTTBaseKnob)
+};
+
+/**
+ * Main rotary knob matching CCustomOTTMainKnob (knob_base.png + 3-pass antialiased pointer notch).
+ */
+class OTTMainKnob : public OTTBaseKnob
+{
+public:
+    OTTMainKnob (int parameterIndex, juce::Image baseSprite)
+        : OTTBaseKnob (parameterIndex, 200), knobBase (std::move (baseSprite))
+    {
     }
 
     void paint (juce::Graphics& g) override
@@ -106,7 +156,6 @@ public:
     }
 
 private:
-    int paramIndex;
     juce::Image knobBase;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OTTMainKnob)
@@ -115,19 +164,12 @@ private:
 /**
  * Screen band gain knob matching CCustomOTTScreenKnob (knob_ring.png + cyan/mint wedge arc).
  */
-class OTTScreenKnob : public juce::Slider
+class OTTScreenKnob : public OTTBaseKnob
 {
 public:
     OTTScreenKnob (int parameterIndex, juce::Image ringSprite)
-        : paramIndex (parameterIndex), knobRing (std::move (ringSprite))
+        : OTTBaseKnob (parameterIndex, 180), knobRing (std::move (ringSprite))
     {
-        setSliderStyle (juce::Slider::RotaryVerticalDrag);
-        setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
-        setMouseDragSensitivity (180);
-        setRange (0.0, 1.0, 0.0);
-
-        const auto& table = getParamTable();
-        setDoubleClickReturnValue (true, table[static_cast<size_t> (paramIndex)].defaultValue);
     }
 
     void paint (juce::Graphics& g) override
@@ -173,7 +215,6 @@ public:
     }
 
 private:
-    int paramIndex;
     juce::Image knobRing;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OTTScreenKnob)
