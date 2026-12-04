@@ -304,11 +304,11 @@ public:
         g.fillRect (0.0f, 0.0f, w, h);
 
         // 2. Downward threshold zone (right half)
-        g.setColour (juce::Colour (bypDnwd ? 0x10ffffff : 0x995ca053));
+        g.setColour (juce::Colour (bypDnwd ? 0x10ffffff : 0x9953a05c));
         g.fillRect (dnPos, 0.0f, std::max (0.0f, w - dnPos), h);
 
         // 3. Upward threshold zone (left half)
-        g.setColour (juce::Colour (bypUpwd ? 0x10ffffff : 0x997b92a9));
+        g.setColour (juce::Colour (bypUpwd ? 0x10ffffff : 0x99a9927b));
         g.fillRect (0.0f, 0.0f, std::max (0.0f, upPos), h);
 
         // 4. Post-compression RMS thin yellow output bar (h * 0.45 .. h * 0.55)
