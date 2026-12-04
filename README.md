@@ -28,13 +28,13 @@ The UI replicates the `620x880` panel layout using extracted binary assets (`bac
 
 | Control | Interaction |
 |---|---|
-| **Main Knobs** (`Depth`, `Time`, `In Gain`, `Out Gain`, `Upward`, `Downward`) | Vertical drag to adjust; double-click to reset to default |
+| **Main Knobs** (`Depth`, `Time`, `In Gain`, `Out Gain`, `Upward`, `Downward`) | Vertical drag to adjust; `Ctrl+left-click` resets to default (double-click does nothing) |
 | **Value Readouts** (inside dark capsules) | Click to type exact numeric values (e.g. `85`, `250`, `-6.0`, `-48`) |
-| **Band Gain Knobs** (`H`, `M`, `L` screen knobs) | Vertical drag to trim per-band gain; double-click resets to `0.0 dB` |
-| **Band Meters** (`OTTVUMeter`) | Drag horizontally to shift band threshold; double-click resets to `100%` |
-| **Band Upward / Downward Bypass** | `Alt+Click` or `Right-Click` the left (blue-grey) upward bar or right (green) downward bar |
-| **Magnifier Corner (`0, 0, 64, 64`) / Right-Click Panel** | Open Zoom presets (`50%`–`200%`) plus `Clean XOV (LR4 Crossover)` and `Bypass` toggles |
-| **Bottom-Right Grip** | Drag to smoothly scale the window (shows `"Scale to: XX.X% (WxH)"` overlay) |
+| **Band Gain Knobs** (`H`, `M`, `L` screen knobs) | Vertical drag to trim per-band gain; `Ctrl+left-click` resets to `0.0 dB` (double-click does nothing) |
+| **Band Meters** (`OTTVUMeter`) | Drag horizontally to shift band threshold (double-click does nothing) |
+| **Band Upward / Downward Bypass** | `Ctrl+left-click` the left (warm taupe) upward zone or right (green) downward zone |
+| **Magnifier Corner (`0, 0, 64, 64`)** | Left-click to open the native menu with Zoom presets (`50%`–`200%`) and `Clean XOV` toggle |
+| **Bottom-Right Grip** | Drag to smoothly scale the window (renders the background with an Arial `"Scale to: XX.X% (WxH)"` overlay) |
 | **Banner / Xfer Logo** | Click banner text to cycle `VERSION 1.37` / `WWW.XFERRECORDS.COM`; `Shift+Click` banner to reset zoom to `50%`; click logo to open `https://www.xferrecords.com/` |
 
 UI zoom scale is saved to `%APPDATA%\OpenOTT\OTTPrefs.json` (`"Default Zoom"`), keeping any existing commercial Xfer `OTTPrefs.json` untouched.
