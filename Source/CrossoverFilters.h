@@ -171,7 +171,8 @@ class CrossoverSection
 public:
     void prepare (double effectiveSampleRate) noexcept
     {
-        const float svfQ = std::sqrt (2.0f);
+        // OTT passes Q = 1 / sqrt(2) (Butterworth) -> SVF damping k = 1 / Q = sqrt(2)
+        const float svfQ = 1.0f / std::sqrt (2.0f);
 
         for (int i = 0; i < 16; ++i)
         {
