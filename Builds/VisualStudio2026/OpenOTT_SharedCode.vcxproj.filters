@@ -4884,6 +4884,21 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\Source\BandCompressor.h">
+      <Filter>OpenOTT\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Source\CrossoverFilters.h">
+      <Filter>OpenOTT\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Source\OTTControls.h">
+      <Filter>OpenOTT\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Source\OTTParameters.h">
+      <Filter>OpenOTT\Source</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Source\PrefsManager.h">
+      <Filter>OpenOTT\Source</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\Source\PluginProcessor.h">
       <Filter>OpenOTT\Source</Filter>
     </ClInclude>
