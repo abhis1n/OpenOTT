@@ -53,7 +53,7 @@ struct LogicalRect
 
 constexpr LogicalRect kZoomCornerRect { 0, 0, 64, 64 };
 constexpr LogicalRect kResizeCornerRect { 552, 812, 64, 64 };
-constexpr LogicalRect kBannerRect { 50, 92, 405, 32 };
+constexpr LogicalRect kBannerRect { 50, 96, 378, 23 };
 constexpr LogicalRect kXferLogoRect { 446, 38, 132, 87 };
 
 constexpr std::array<LogicalRect, 6> kMainKnobRects {{
@@ -66,12 +66,12 @@ constexpr std::array<LogicalRect, 6> kMainKnobRects {{
 }};
 
 constexpr std::array<LogicalRect, 6> kMainReadoutRects {{
-    { 50,  298, 100, 30 },
-    { 190, 298, 100, 30 },
-    { 330, 298, 100, 30 },
-    { 470, 298, 100, 30 },
-    { 170, 818, 100, 30 },
-    { 330, 818, 100, 30 }
+    { 50,  304, 100, 24 },
+    { 190, 304, 100, 24 },
+    { 330, 304, 100, 24 },
+    { 470, 304, 100, 24 },
+    { 179, 824, 100, 24 },
+    { 340, 824, 100, 24 }
 }};
 
 // Order: 0 = Low (bottom row), 1 = Mid (middle row), 2 = High (top row)
@@ -82,9 +82,9 @@ constexpr std::array<LogicalRect, 3> kBandMeterRects {{
 }};
 
 constexpr std::array<LogicalRect, 3> kBandDeltaRects {{
-    { 12, 588, 72, 52 },
-    { 12, 492, 72, 52 },
-    { 12, 396, 72, 52 }
+    { 16, 588, 60, 52 },
+    { 16, 492, 60, 52 },
+    { 16, 396, 60, 52 }
 }};
 
 constexpr std::array<LogicalRect, 3> kBandGainKnobRects {{
@@ -302,7 +302,7 @@ void OpenOTTAudioProcessorEditor::resized()
         uiScale = juce::jlimit (kMinScale, kMaxScale, static_cast<float> (getWidth()) / static_cast<float> (kBaseWidth));
 
     const float s = uiScale;
-    const float uiFontEm = 24.0f * s;
+    const float uiFontEm = std::round (24.0f * s);
     const auto uiFont = ott::makeUIFont (robotoTypeface, uiFontEm);
 
     for (size_t i = 0; i < 6; ++i)
