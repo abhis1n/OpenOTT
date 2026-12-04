@@ -208,16 +208,16 @@ echo &quot;running &quot;$(SolutionDir)Win32\$(Configuration)\VST3 Manifest Help
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\..\CPP\JUCE-9.0.6\modules\juce_audio_plugin_client\VST3\juce_VST3ManifestHelper.cpp">
+    <ClCompile Include="..\..\..\JUCE-9.0.6\modules\juce_audio_plugin_client\VST3\juce_VST3ManifestHelper.cpp">
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="..\..\..\..\CPP\JUCE-9.0.6\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST3.cpp">
+    <ClCompile Include="..\..\..\JUCE-9.0.6\modules\juce_audio_plugin_client\juce_audio_plugin_client_VST3.cpp">
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="..\..\JuceLibraryCode\include_juce_audio_plugin_client_VST3.cpp"/>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\..\..\CPP\JUCE-9.0.6\modules\juce_audio_plugin_client\VST3\juce_VST3ModuleInfo.h"/>
+    <ClInclude Include="..\..\..\JUCE-9.0.6\modules\juce_audio_plugin_client\VST3\juce_VST3ModuleInfo.h"/>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include=".\resources.rc"/>

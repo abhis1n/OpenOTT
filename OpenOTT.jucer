@@ -12,6 +12,14 @@
             file="Source/PluginEditor.cpp"/>
       <FILE id="L3YdHC" name="PluginEditor.h" compile="0" resource="0" file="Source/PluginEditor.h"/>
     </GROUP>
+    <GROUP id="{A1B2C3D4-E5F6-4789-ABCD-012345678901}" name="Assets">
+      <FILE id="AstBg1" name="background.png" compile="0" resource="1" file="Assets/background.png"/>
+      <FILE id="AstKs1" name="knob_strip.png" compile="0" resource="1" file="Assets/knob_strip.png"/>
+      <FILE id="AstKb1" name="knob_base.png" compile="0" resource="1" file="Assets/knob_base.png"/>
+      <FILE id="AstKr1" name="knob_ring.png" compile="0" resource="1" file="Assets/knob_ring.png"/>
+      <FILE id="AstFt1" name="RobotoCondensed-Bold.ttf" compile="0" resource="1"
+            file="Assets/RobotoCondensed-Bold.ttf"/>
+    </GROUP>
   </MAINGROUP>
   <MODULES>
     <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
