@@ -4,6 +4,19 @@
 #include <array>
 #include <cstdio>
 
+#if JUCE_WINDOWS
+ #ifndef WIN32_LEAN_AND_MEAN
+  #define WIN32_LEAN_AND_MEAN
+ #endif
+ #ifndef NOMINMAX
+  #define NOMINMAX
+ #endif
+ #ifndef NOGDI
+  #define NOGDI
+ #endif
+ #include <windows.h>
+#endif
+
 namespace
 {
 
@@ -79,6 +92,47 @@ constexpr std::array<LogicalRect, 3> kBandGainKnobRects {{
     { 494, 478, 80, 80 },
     { 494, 382, 80, 80 }
 }};
+
+#if JUCE_WINDOWS
+template <typename PopulateFn, typename HandleFn>
+void showNativePopupMenu (juce::Component& owner,
+                          std::function<juce::Point<int> (HWND)> getScreenOrigin,
+                          UINT flags,
+                          PopulateFn&& populateMenu,
+                          HandleFn&& onCommand)
+{
+    auto safeOwner = juce::Component::SafePointer<juce::Component> (&owner);
+    juce::MessageManager::callAsync ([safeOwner,
+                                      getScreenOrigin = std::move (getScreenOrigin),
+                                      flags,
+                                      populate = std::forward<PopulateFn> (populateMenu),
+                                      handle = std::forward<HandleFn> (onCommand)]
+    {
+        if (safeOwner == nullptr)
+            return;
+
+        if (auto* peer = safeOwner->getPeer())
+        {
+            if (auto hwnd = static_cast<HWND> (peer->getNativeHandle()))
+            {
+                if (HMENU hMenu = CreatePopupMenu())
+                {
+                    populate (hMenu);
+                    const auto origin = getScreenOrigin (hwnd);
+                    const UINT cmd = static_cast<UINT> (TrackPopupMenu (
+                        hMenu,
+                        TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN | flags,
+                        origin.x, origin.y, 0, hwnd, nullptr));
+                    DestroyMenu (hMenu);
+
+                    if (safeOwner != nullptr && cmd != 0)
+                        handle (cmd);
+                }
+            }
+        }
+    });
+}
+#endif
 
 } // namespace
 
@@ -270,15 +324,15 @@ void OpenOTTAudioProcessorEditor::mouseDown (const juce::MouseEvent& e)
     const float s = uiScale;
     const auto pt = e.getPosition();
 
-    if (e.mods.isPopupMenu())
+    if (e.mods.isLeftButtonDown() && kZoomCornerRect.scaled (s).contains (pt))
     {
-        showZoomAndOptionsMenu();
+        showZoomMenu();
         return;
     }
 
-    if (kZoomCornerRect.scaled (s).contains (pt))
+    if (e.mods.isPopupMenu())
     {
-        showZoomAndOptionsMenu();
+        showOptionsMenu();
         return;
     }
 
@@ -313,49 +367,100 @@ void OpenOTTAudioProcessorEditor::mouseMove (const juce::MouseEvent& e)
     setMouseCursor (overClickable ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
 }
 
-void OpenOTTAudioProcessorEditor::showZoomAndOptionsMenu()
+void OpenOTTAudioProcessorEditor::showZoomMenu()
 {
-    juce::PopupMenu menu;
     static constexpr float kScales[] = { 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f };
+    static constexpr const wchar_t* kWideLabels[] = { L"50%", L"75%", L"100%", L"125%", L"150%", L"175%", L"200%" };
     static constexpr const char* kLabels[] = { "50%", "75%", "100%", "125%", "150%", "175%", "200%" };
 
-    for (int i = 0; i < 7; ++i)
-    {
-        const bool isCurrent = std::abs (uiScale - kScales[i]) < 0.02f;
-        menu.addItem (i + 1, kLabels[i], true, isCurrent);
-    }
+    auto safeThis = juce::Component::SafePointer<OpenOTTAudioProcessorEditor> (this);
 
+#if JUCE_WINDOWS
+    showNativePopupMenu (*this,
+        [] (HWND hwnd) -> juce::Point<int>
+        {
+            POINT pt { 0, 0 };
+            ClientToScreen (hwnd, &pt);
+            return { pt.x, pt.y };
+        },
+        TPM_LEFTBUTTON,
+        [] (HMENU hMenu)
+        {
+            for (int i = 0; i < 7; ++i)
+                AppendMenuW (hMenu, MF_STRING, static_cast<UINT_PTR> (i + 1), kWideLabels[i]);
+        },
+        [safeThis] (UINT cmd)
+        {
+            if (safeThis != nullptr && cmd >= 1 && cmd <= 7)
+                safeThis->setUIScale (kScales[cmd - 1], true);
+        });
+    (void) kLabels;
+#else
+    juce::PopupMenu menu;
+    for (int i = 0; i < 7; ++i)
+        menu.addItem (i + 1, kLabels[i]);
+
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (
+                            localAreaToGlobal (juce::Rectangle<int> (0, 0, 1, 1))),
+        [safeThis] (int choice)
+        {
+            if (safeThis != nullptr && choice >= 1 && choice <= 7)
+                safeThis->setUIScale (kScales[choice - 1], true);
+        });
+    (void) kWideLabels;
+#endif
+}
+
+void OpenOTTAudioProcessorEditor::showOptionsMenu()
+{
     auto& apvts = audioProcessor.getAPVTS();
     const bool cleanXovActive = apvts.getRawParameterValue (ott::ParamIDs::cleanXov)->load() > 0.5f;
     const bool bypassActive = apvts.getRawParameterValue (ott::ParamIDs::bypass)->load() > 0.5f;
 
-    menu.addSeparator();
-    menu.addItem (100, "Clean XOV (LR4 Crossover)", true, cleanXovActive);
-    menu.addItem (101, "Bypass", true, bypassActive);
+    auto toggleOption = [] (OpenOTTAudioProcessorEditor& ed, int choice)
+    {
+        const char* paramId = (choice == 100) ? ott::ParamIDs::cleanXov : ott::ParamIDs::bypass;
+        if (auto* param = ed.audioProcessor.getAPVTS().getParameter (paramId))
+        {
+            const bool cur = param->getValue() > 0.5f;
+            param->beginChangeGesture();
+            param->setValueNotifyingHost (cur ? 0.0f : 1.0f);
+            param->endChangeGesture();
+        }
+    };
 
     auto safeThis = juce::Component::SafePointer<OpenOTTAudioProcessorEditor> (this);
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this),
-        [safeThis] (int choice)
-        {
-            if (safeThis == nullptr || choice == 0)
-                return;
 
-            if (choice >= 1 && choice <= 7)
-            {
-                safeThis->setUIScale (kScales[choice - 1], true);
-            }
-            else if (choice == 100 || choice == 101)
-            {
-                const char* paramId = (choice == 100) ? ott::ParamIDs::cleanXov : ott::ParamIDs::bypass;
-                if (auto* param = safeThis->audioProcessor.getAPVTS().getParameter (paramId))
-                {
-                    const bool cur = param->getValue() > 0.5f;
-                    param->beginChangeGesture();
-                    param->setValueNotifyingHost (cur ? 0.0f : 1.0f);
-                    param->endChangeGesture();
-                }
-            }
+#if JUCE_WINDOWS
+    showNativePopupMenu (*this,
+        [] (HWND) -> juce::Point<int>
+        {
+            POINT cursorPt {};
+            GetCursorPos (&cursorPt);
+            return { cursorPt.x, cursorPt.y };
+        },
+        TPM_RIGHTBUTTON,
+        [cleanXovActive, bypassActive] (HMENU hMenu)
+        {
+            AppendMenuW (hMenu, MF_STRING | (cleanXovActive ? MF_CHECKED : MF_UNCHECKED), 100, L"Clean XOV (LR4 Crossover)");
+            AppendMenuW (hMenu, MF_STRING | (bypassActive ? MF_CHECKED : MF_UNCHECKED), 101, L"Bypass");
+        },
+        [safeThis, toggleOption] (UINT cmd)
+        {
+            if (safeThis != nullptr && (cmd == 100 || cmd == 101))
+                toggleOption (*safeThis, static_cast<int> (cmd));
         });
+#else
+    juce::PopupMenu menu;
+    menu.addItem (100, "Clean XOV (LR4 Crossover)", true, cleanXovActive);
+    menu.addItem (101, "Bypass", true, bypassActive);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this),
+        [safeThis, toggleOption] (int choice)
+        {
+            if (safeThis != nullptr && (choice == 100 || choice == 101))
+                toggleOption (*safeThis, choice);
+        });
+#endif
 }
 
 void OpenOTTAudioProcessorEditor::timerCallback()
