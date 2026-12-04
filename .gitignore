@@ -1,0 +1,21 @@
+# Original binary under analysis
+OTT.vst3
+
+# Build outputs and IDE artifacts
+Builds/*/x64/
+Builds/*/Win32/
+Builds/*/.vs/
+*.pdb
+*.obj
+*.tlog
+*.log
+*.lastbuildstate
+*.user
+*.suo
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+*.vst3/
+*.vst3

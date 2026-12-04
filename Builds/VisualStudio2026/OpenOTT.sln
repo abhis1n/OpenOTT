@@ -1,0 +1,46 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio Version 18
+
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpenOTT - Standalone Plugin", "OpenOTT_StandalonePlugin.vcxproj", "{890E2B68-7305-7311-10C2-ED13D6762363}"
+	ProjectSection(ProjectDependencies) = postProject
+		{A6D1F804-82C3-5B25-250A-17007D148D33} = {A6D1F804-82C3-5B25-250A-17007D148D33}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpenOTT - VST3", "OpenOTT_VST3.vcxproj", "{492FAF6E-E274-5AF9-C8C5-A46C62B32CD4}"
+	ProjectSection(ProjectDependencies) = postProject
+		{A6D1F804-82C3-5B25-250A-17007D148D33} = {A6D1F804-82C3-5B25-250A-17007D148D33}
+		{7F00924B-2A70-25D6-5A3F-3E4A642485B7} = {7F00924B-2A70-25D6-5A3F-3E4A642485B7}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpenOTT - Shared Code", "OpenOTT_SharedCode.vcxproj", "{A6D1F804-82C3-5B25-250A-17007D148D33}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpenOTT - VST3 Manifest Helper", "OpenOTT_VST3ManifestHelper.vcxproj", "{7F00924B-2A70-25D6-5A3F-3E4A642485B7}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{492FAF6E-E274-5AF9-C8C5-A46C62B32CD4}.Debug|x64.ActiveCfg = Debug|x64
+		{492FAF6E-E274-5AF9-C8C5-A46C62B32CD4}.Debug|x64.Build.0 = Debug|x64
+		{492FAF6E-E274-5AF9-C8C5-A46C62B32CD4}.Release|x64.ActiveCfg = Release|x64
+		{492FAF6E-E274-5AF9-C8C5-A46C62B32CD4}.Release|x64.Build.0 = Release|x64
+		{890E2B68-7305-7311-10C2-ED13D6762363}.Debug|x64.ActiveCfg = Debug|x64
+		{890E2B68-7305-7311-10C2-ED13D6762363}.Debug|x64.Build.0 = Debug|x64
+		{890E2B68-7305-7311-10C2-ED13D6762363}.Release|x64.ActiveCfg = Release|x64
+		{890E2B68-7305-7311-10C2-ED13D6762363}.Release|x64.Build.0 = Release|x64
+		{A6D1F804-82C3-5B25-250A-17007D148D33}.Debug|x64.ActiveCfg = Debug|x64
+		{A6D1F804-82C3-5B25-250A-17007D148D33}.Debug|x64.Build.0 = Debug|x64
+		{A6D1F804-82C3-5B25-250A-17007D148D33}.Release|x64.ActiveCfg = Release|x64
+		{A6D1F804-82C3-5B25-250A-17007D148D33}.Release|x64.Build.0 = Release|x64
+		{7F00924B-2A70-25D6-5A3F-3E4A642485B7}.Debug|x64.ActiveCfg = Debug|Win32
+		{7F00924B-2A70-25D6-5A3F-3E4A642485B7}.Debug|x64.Build.0 = Debug|Win32
+		{7F00924B-2A70-25D6-5A3F-3E4A642485B7}.Release|x64.ActiveCfg = Release|Win32
+		{7F00924B-2A70-25D6-5A3F-3E4A642485B7}.Release|x64.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
