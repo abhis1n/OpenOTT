@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <JUCERPROJECT id="OpQbQd" name="OpenOTT" projectType="audioplug" useAppConfig="0"
-              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1">
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1"
+              pluginDesc="Multiband Upward/Downward Compressor"
+              pluginManufacturer="OpenOTT" pluginManufacturerCode="OpOt"
+              pluginCode="Oott" pluginVST3Category="Fx|Dynamics">
   <MAINGROUP id="SUoEaG" name="OpenOTT">
     <GROUP id="{F42669E5-625F-740A-9405-B68D503F25DB}" name="Source">
+      <FILE id="OttPm1" name="OTTParameters.h" compile="0" resource="0"
+            file="Source/OTTParameters.h"/>
       <FILE id="uxtrJF" name="PluginProcessor.cpp" compile="1" resource="0"
             file="Source/PluginProcessor.cpp"/>
       <FILE id="vaNhon" name="PluginProcessor.h" compile="0" resource="0"

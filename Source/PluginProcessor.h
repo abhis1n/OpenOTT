@@ -9,6 +9,9 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "OTTParameters.h"
+#include <array>
+#include <atomic>
 
 //==============================================================================
 /**
@@ -41,6 +44,7 @@ public:
     bool producesMidi() const override;
     bool isMidiEffect() const override;
     double getTailLengthSeconds() const override;
+    juce::AudioProcessorParameter* getBypassParameter() const override;
 
     //==============================================================================
     int getNumPrograms() override;
@@ -53,7 +57,33 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
+    //==============================================================================
+    juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts; }
+    const juce::AudioProcessorValueTreeState& getAPVTS() const noexcept { return apvts; }
+
+    float getBandMeterRmsLin (int band) const noexcept
+    {
+        return (band >= 0 && band < 3) ? bandMeterRmsLin[static_cast<size_t> (band)].load (std::memory_order_relaxed) : 0.0f;
+    }
+
+    float getBandGainReductionLin (int band) const noexcept
+    {
+        return (band >= 0 && band < 3) ? bandGainReductionLin[static_cast<size_t> (band)].load (std::memory_order_relaxed) : 1.0f;
+    }
+
 private:
+    float getParamNorm (ott::ParamIndex idx) const noexcept
+    {
+        const auto* p = rawParams[static_cast<size_t> (idx)];
+        return p != nullptr ? p->load (std::memory_order_relaxed) : 0.0f;
+    }
+
+    juce::AudioProcessorValueTreeState apvts;
+    std::array<std::atomic<float>*, ott::kNumParams> rawParams {};
+
+    std::array<std::atomic<float>, 3> bandMeterRmsLin {{ 0.0f, 0.0f, 0.0f }};
+    std::array<std::atomic<float>, 3> bandGainReductionLin {{ 1.0f, 1.0f, 1.0f }};
+
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OpenOTTAudioProcessor)
 };
