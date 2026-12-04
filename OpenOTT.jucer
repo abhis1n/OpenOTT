@@ -15,6 +15,8 @@
             file="Source/OTTControls.h"/>
       <FILE id="OttPm1" name="OTTParameters.h" compile="0" resource="0"
             file="Source/OTTParameters.h"/>
+      <FILE id="OttPf1" name="PrefsManager.h" compile="0" resource="0"
+            file="Source/PrefsManager.h"/>
       <FILE id="uxtrJF" name="PluginProcessor.cpp" compile="1" resource="0"
             file="Source/PluginProcessor.cpp"/>
       <FILE id="vaNhon" name="PluginProcessor.h" compile="0" resource="0"

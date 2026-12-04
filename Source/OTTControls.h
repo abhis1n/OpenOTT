@@ -138,7 +138,7 @@ public:
         const float scale = bounds.getWidth() / 80.0f;
         const float cx = bounds.getWidth() * 0.5f;
         const float cy = bounds.getHeight() * 0.5f;
-        const float arcRadius = (bounds.getWidth() * 0.275f) - 1.0f * scale;
+        const float arcRadius = (bounds.getWidth() * 0.285f) - 0.5f * scale;
 
         const float norm = static_cast<float> (valueToProportionOfLength (getValue()));
         constexpr float kDegToRad = juce::MathConstants<float>::pi / 180.0f;
@@ -151,10 +151,10 @@ public:
         const float px = -dy; // Clockwise perpendicular to (dx, dy)
         const float py = dx;
 
-        const float pivotDist = (bounds.getWidth() * 0.5f) * 0.36363637f;
+        const float pivotDist = bounds.getWidth() * 0.16f;
         const float pivotX = cx + dx * pivotDist;
         const float pivotY = cy + dy * pivotDist;
-        const float halfBase = bounds.getWidth() / 14.0f;
+        const float halfBase = bounds.getWidth() / 22.0f;
 
         juce::Path wedge;
         wedge.addCentredArc (cx, cy, arcRadius, arcRadius, 0.0f, angle1, angle2, true);

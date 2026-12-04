@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "PrefsManager.h"
 #include <array>
 #include <cstdio>
 
@@ -156,13 +157,15 @@ OpenOTTAudioProcessorEditor::OpenOTTAudioProcessorEditor (OpenOTTAudioProcessor&
     resizeHandle.onDragEnd = [this]
     {
         isResizingOverlayActive = false;
+        ott::PrefsManager::saveDefaultZoom (uiScale);
         repaint();
     };
 
     addAndMakeVisible (resizeHandle);
 
     setResizable (false, false);
-    setUIScale (1.0f);
+    setUIScale (ott::PrefsManager::loadDefaultZoom (1.0f), false);
+    timerCallback();
     startTimer (33);
 }
 
@@ -172,12 +175,15 @@ OpenOTTAudioProcessorEditor::~OpenOTTAudioProcessorEditor()
 }
 
 //==============================================================================
-void OpenOTTAudioProcessorEditor::setUIScale (float newScale)
+void OpenOTTAudioProcessorEditor::setUIScale (float newScale, bool persistPref)
 {
     uiScale = juce::jlimit (kMinScale, kMaxScale, newScale);
     const int targetW = juce::roundToInt (static_cast<float> (kBaseWidth) * uiScale);
     const int targetH = juce::roundToInt (static_cast<float> (kBaseHeight) * uiScale);
     setSize (targetW, targetH);
+
+    if (persistPref)
+        ott::PrefsManager::saveDefaultZoom (uiScale);
 }
 
 void OpenOTTAudioProcessorEditor::updateScaleOverlayText()
@@ -261,7 +267,7 @@ void OpenOTTAudioProcessorEditor::mouseDown (const juce::MouseEvent& e)
     {
         if (e.mods.isShiftDown())
         {
-            setUIScale (0.5f);
+            setUIScale (0.5f, true);
             return;
         }
 
@@ -276,6 +282,16 @@ void OpenOTTAudioProcessorEditor::mouseDown (const juce::MouseEvent& e)
         juce::URL ("https://www.xferrecords.com/").launchInDefaultBrowser();
         return;
     }
+}
+
+void OpenOTTAudioProcessorEditor::mouseMove (const juce::MouseEvent& e)
+{
+    const float s = uiScale;
+    const auto pt = e.getPosition();
+    const bool overClickable = kZoomCornerRect.scaled (s).contains (pt)
+                            || kXferLogoRect.scaled (s).contains (pt)
+                            || kBannerRect.scaled (s).contains (pt);
+    setMouseCursor (overClickable ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
 }
 
 void OpenOTTAudioProcessorEditor::showZoomAndOptionsMenu()
@@ -307,7 +323,7 @@ void OpenOTTAudioProcessorEditor::showZoomAndOptionsMenu()
 
             if (choice >= 1 && choice <= 7)
             {
-                safeThis->setUIScale (kScales[choice - 1]);
+                safeThis->setUIScale (kScales[choice - 1], true);
             }
             else if (choice == 100 || choice == 101)
             {

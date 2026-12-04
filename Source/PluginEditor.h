@@ -17,10 +17,11 @@ public:
     void paintOverChildren (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
 
 private:
     void timerCallback() override;
-    void setUIScale (float newScale);
+    void setUIScale (float newScale, bool persistPref = false);
     void showZoomAndOptionsMenu();
     void updateScaleOverlayText();
 
