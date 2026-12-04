@@ -23,7 +23,6 @@ private:
     void timerCallback() override;
     void setUIScale (float newScale, bool persistPref = false);
     void showZoomMenu();
-    void showOptionsMenu();
     void updateScaleOverlayText();
 
     OpenOTTAudioProcessor& audioProcessor;
