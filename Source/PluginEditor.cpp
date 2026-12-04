@@ -122,7 +122,7 @@ OpenOTTAudioProcessorEditor::OpenOTTAudioProcessorEditor (OpenOTTAudioProcessor&
         bandGainDeltaLabels[b]->setBorderSize (juce::BorderSize<int> (0));
         bandGainDeltaLabels[b]->setJustificationType (juce::Justification::centred);
         bandGainDeltaLabels[b]->setMinimumHorizontalScale (1.0f);
-        bandGainDeltaLabels[b]->setColour (juce::Label::textColourId, juce::Colour (0xffe3e4c9));
+        bandGainDeltaLabels[b]->setColour (juce::Label::textColourId, juce::Colour (0xffc9e4e3));
         bandGainDeltaLabels[b]->setText ("0.0", juce::dontSendNotification);
         bandGainDeltaLabels[b]->setInterceptsMouseClicks (false, false);
         addAndMakeVisible (*bandGainDeltaLabels[b]);
@@ -131,7 +131,7 @@ OpenOTTAudioProcessorEditor::OpenOTTAudioProcessorEditor (OpenOTTAudioProcessor&
     bannerLabel.setBorderSize (juce::BorderSize<int> (0));
     bannerLabel.setJustificationType (juce::Justification::centredLeft);
     bannerLabel.setMinimumHorizontalScale (1.0f);
-    bannerLabel.setColour (juce::Label::textColourId, juce::Colour (0xff2b2722));
+    bannerLabel.setColour (juce::Label::textColourId, juce::Colour (0xff22272b));
     bannerLabel.setText ("MULTIBAND UP/DOWN COMPRESSOR", juce::dontSendNotification);
     bannerLabel.setInterceptsMouseClicks (false, false);
     addAndMakeVisible (bannerLabel);
@@ -218,14 +218,21 @@ void OpenOTTAudioProcessorEditor::paintOverChildren (juce::Graphics& g)
     if (! isResizingOverlayActive)
         return;
 
-    const auto box = getLocalBounds().toFloat().withSizeKeepingCentre (getWidth() * 0.68f, 38.0f * uiScale);
-    g.setColour (juce::Colour (0xd00b1014));
-    g.fillRoundedRectangle (box, 6.0f * uiScale);
+    const float boxW = std::min (260.0f, static_cast<float> (getWidth()) - 16.0f);
+    const float boxH = 44.0f;
+    const auto box = getLocalBounds().toFloat().withSizeKeepingCentre (boxW, boxH).toNearestInt();
+
+    g.setColour (juce::Colour (0xff7f7f7f));
+    g.fillRect (box);
 
     const float scaleFontEm = (uiScale > 0.5f) ? 18.0f : 12.0f;
-    g.setFont (ott::makeUIFont (robotoTypeface, scaleFontEm));
-    g.setColour (juce::Colour (0xffffbd30));
-    g.drawText (resizeOverlayText, box.toNearestInt(), juce::Justification::centred, false);
+    g.setFont (juce::Font (juce::FontOptions (scaleFontEm * (2400.0f / 2048.0f))));
+
+    g.setColour (juce::Colour (0xff000000));
+    g.drawText (resizeOverlayText, box.translated (0, 2), juce::Justification::centred, false);
+
+    g.setColour (juce::Colour (0xff30bdff));
+    g.drawText (resizeOverlayText, box.translated (-2, 0), juce::Justification::centred, false);
 }
 
 void OpenOTTAudioProcessorEditor::resized()

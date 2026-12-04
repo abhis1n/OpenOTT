@@ -98,9 +98,9 @@ public:
                                                     juce::PathStrokeType::rounded));
         };
 
-        drawNotch (shadowY1, thickShadow, juce::Colour (0x2c10100f));
-        drawNotch (shadowY2, thickShadow, juce::Colour (0xbc10100f));
-        drawNotch (0.0f,     thickMain,   juce::Colour (0xffe9e7e6));
+        drawNotch (shadowY1, thickShadow, juce::Colour (0x2c0f1010));
+        drawNotch (shadowY2, thickShadow, juce::Colour (0xbc0f1010));
+        drawNotch (0.0f,     thickMain,   juce::Colour (0xffe6e7e9));
     }
 
 private:
@@ -191,10 +191,10 @@ public:
         setMinimumHorizontalScale (1.0f);
         setEditable (true, true, false);
         setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
-        setColour (juce::Label::textColourId, juce::Colour (0xffe4d9c9));
+        setColour (juce::Label::textColourId, juce::Colour (0xffc9d9e4));
         setColour (juce::Label::backgroundWhenEditingColourId, juce::Colour (0xe0161c22));
-        setColour (juce::Label::textWhenEditingColourId, juce::Colour (0xffe4d9c9));
-        setColour (juce::Label::outlineWhenEditingColourId, juce::Colour (0xff00deff));
+        setColour (juce::Label::textWhenEditingColourId, juce::Colour (0xffc9d9e4));
+        setColour (juce::Label::outlineWhenEditingColourId, juce::Colour (0xff30bdff));
 
         onTextChange = [this]
         {
