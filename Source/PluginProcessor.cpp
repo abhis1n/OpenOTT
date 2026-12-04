@@ -105,14 +105,13 @@ void OpenOTTAudioProcessor::changeProgramName (int /*index*/, const juce::String
 //==============================================================================
 void OpenOTTAudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*/)
 {
-    const double effectiveSr = (sampleRate < 44000.0) ? 44100.0 : sampleRate;
-    crossover.prepare (effectiveSr);
+    engine.prepare (sampleRate, readParamSnapshot());
     setLatencySamples (2);
 }
 
 void OpenOTTAudioProcessor::releaseResources()
 {
-    crossover.reset();
+    engine.reset();
 }
 
 #ifndef JucePlugin_PreferredChannelConfigurations
@@ -146,14 +145,44 @@ void OpenOTTAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     const auto totalNumInputChannels  = getTotalNumInputChannels();
     const auto totalNumOutputChannels = getTotalNumOutputChannels();
 
+    if (totalNumOutputChannels == 0 || buffer.getNumChannels() == 0)
+        return;
+
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, buffer.getNumSamples());
 
     if (totalNumInputChannels == 1 && totalNumOutputChannels == 2)
         buffer.copyFrom (1, 0, buffer, 0, 0, buffer.getNumSamples());
 
-    if (getParamNorm (ott::kBypass) > 0.5f)
+    const auto params = readParamSnapshot();
+    if (params[ott::kBypass] > 0.5f)
         return;
+
+    engine.updateParameters (params);
+
+    const int numSamples = buffer.getNumSamples();
+    float* left = buffer.getWritePointer (0);
+    float* right = (totalNumOutputChannels > 1) ? buffer.getWritePointer (1) : nullptr;
+
+    for (int i = 0; i < numSamples; ++i)
+    {
+        const float inL = left[i];
+        const float inR = (right != nullptr) ? right[i] : inL;
+        float outL = 0.0f;
+        float outR = 0.0f;
+
+        engine.processStereoSample (inL, inR, outL, outR);
+
+        left[i] = outL;
+        if (right != nullptr)
+            right[i] = outR;
+    }
+
+    for (size_t b = 0; b < 3; ++b)
+    {
+        bandMeterRmsLin[b].store (engine.getBandMeterRmsLin (b), std::memory_order_relaxed);
+        bandGainReductionLin[b].store (engine.getBandGainReductionLin (b), std::memory_order_relaxed);
+    }
 }
 
 //==============================================================================

@@ -10,7 +10,7 @@
 
 #include <JuceHeader.h>
 #include "OTTParameters.h"
-#include "CrossoverFilters.h"
+#include "BandCompressor.h"
 #include <array>
 #include <atomic>
 
@@ -73,10 +73,12 @@ public:
     }
 
 private:
-    float getParamNorm (ott::ParamIndex idx) const noexcept
+    std::array<float, ott::kNumParams> readParamSnapshot() const noexcept
     {
-        const auto* p = rawParams[static_cast<size_t> (idx)];
-        return p != nullptr ? p->load (std::memory_order_relaxed) : 0.0f;
+        std::array<float, ott::kNumParams> values {};
+        for (size_t i = 0; i < ott::kNumParams; ++i)
+            values[i] = rawParams[i] != nullptr ? rawParams[i]->load (std::memory_order_relaxed) : 0.0f;
+        return values;
     }
 
     juce::AudioProcessorValueTreeState apvts;
@@ -85,7 +87,7 @@ private:
     std::array<std::atomic<float>, 3> bandMeterRmsLin {{ 0.0f, 0.0f, 0.0f }};
     std::array<std::atomic<float>, 3> bandGainReductionLin {{ 1.0f, 1.0f, 1.0f }};
 
-    ott::CrossoverSection crossover;
+    ott::OTTEngine engine;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OpenOTTAudioProcessor)
