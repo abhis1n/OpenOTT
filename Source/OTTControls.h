@@ -311,18 +311,18 @@ public:
         g.setColour (juce::Colour (bypUpwd ? 0x10ffffff : 0x997b92a9));
         g.fillRect (0.0f, 0.0f, std::max (0.0f, upPos), h);
 
-        // 4. Post-compression RMS cyan bar
-        const float barY = h * 0.2f;
-        const float barH = h - 2.0f * barY;
-        g.setColour (juce::Colour (0xff00deff));
+        // 4. Post-compression RMS thin yellow output bar (h * 0.45 .. h * 0.55)
+        const float barY = h * 0.45f;
+        const float barH = std::max (1.0f, h - 2.0f * barY);
+        g.setColour (juce::Colour (0xffffde00));
         g.fillRect (0.0f, barY, outRmsNorm * w, barH);
 
-        // 5. Input RMS white needle marker
+        // 5. Input RMS tall white vertical marker (h * 0.20 .. h * 0.80)
         const float scale = w / 368.0f;
         const float needleHalfW = std::max (1.0f, std::round (scale * 3.0f));
         const float needleCenterX = inRmsNorm * w;
-        const float needleY = h * 0.45f;
-        const float needleH = std::max (1.0f, h - 2.0f * needleY);
+        const float needleY = h * 0.2f;
+        const float needleH = h - 2.0f * needleY;
         g.setColour (juce::Colour (0xffffffff));
         g.fillRect (needleCenterX - needleHalfW, needleY, needleHalfW * 2.0f, needleH);
     }
