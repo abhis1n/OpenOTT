@@ -52,10 +52,10 @@ public:
         setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
         setMouseDragSensitivity (dragSensitivity);
         setRange (0.0, 1.0, 0.0);
-
-        const auto& table = getParamTable();
-        setDoubleClickReturnValue (true, table[static_cast<size_t> (paramIndex)].defaultValue);
+        setDoubleClickReturnValue (false, 0.0);
     }
+
+    void mouseDoubleClick (const juce::MouseEvent&) override {}
 
     void mouseDown (const juce::MouseEvent& e) override
     {
@@ -232,7 +232,7 @@ public:
         setBorderSize (juce::BorderSize<int> (0));
         setJustificationType (juce::Justification::centred);
         setMinimumHorizontalScale (1.0f);
-        setEditable (true, true, false);
+        setEditable (true, false, false);
         setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
         setColour (juce::Label::textColourId, juce::Colour (0xffc9d9e4));
         setColour (juce::Label::backgroundWhenEditingColourId, juce::Colour (0xe0161c22));
@@ -430,20 +430,7 @@ public:
         }
     }
 
-    void mouseDoubleClick (const juce::MouseEvent& e) override
-    {
-        if (e.mods.isAltDown() || e.mods.isPopupMenu())
-            return;
-
-        if (auto* param = apvts.getParameter (threshParamId))
-        {
-            param->beginChangeGesture();
-            param->setValueNotifyingHost (0.5f);
-            param->endChangeGesture();
-        }
-        threshNorm = 0.5f;
-        repaint();
-    }
+    void mouseDoubleClick (const juce::MouseEvent&) override {}
 
 private:
     void toggleBoolParam (const char* paramId)
