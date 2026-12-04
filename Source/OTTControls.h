@@ -301,9 +301,14 @@ public:
         const float inRmsNorm  = dbToMeterNorm (currentRmsDb);
         const float outRmsNorm = dbToMeterNorm (currentRmsDb + currentGrDb);
 
-        // 1. Background slot
-        g.setColour (juce::Colour (0x4c000000));
-        g.fillRect (0.0f, 0.0f, w, h);
+        // 1. Center deadband slot only (between upPos and dnPos, matching MyVUMeter::draw)
+        const float deadLeft = std::min (upPos, dnPos);
+        const float deadWidth = std::abs (dnPos - upPos);
+        if (deadWidth > 0.0f)
+        {
+            g.setColour (juce::Colour (0x4c000000));
+            g.fillRect (deadLeft, 0.0f, deadWidth, h);
+        }
 
         // 2. Downward threshold zone (right half)
         g.setColour (juce::Colour (bypDnwd ? 0x10ffffff : 0x9953a05c));
