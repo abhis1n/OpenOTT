@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "OTTParameters.h"
+#include "CrossoverFilters.h"
 #include <array>
 #include <atomic>
 
@@ -83,6 +84,8 @@ private:
 
     std::array<std::atomic<float>, 3> bandMeterRmsLin {{ 0.0f, 0.0f, 0.0f }};
     std::array<std::atomic<float>, 3> bandGainReductionLin {{ 1.0f, 1.0f, 1.0f }};
+
+    ott::CrossoverSection crossover;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OpenOTTAudioProcessor)

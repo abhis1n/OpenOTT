@@ -103,13 +103,16 @@ void OpenOTTAudioProcessor::changeProgramName (int /*index*/, const juce::String
 }
 
 //==============================================================================
-void OpenOTTAudioProcessor::prepareToPlay (double /*sampleRate*/, int /*samplesPerBlock*/)
+void OpenOTTAudioProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*/)
 {
+    const double effectiveSr = (sampleRate < 44000.0) ? 44100.0 : sampleRate;
+    crossover.prepare (effectiveSr);
     setLatencySamples (2);
 }
 
 void OpenOTTAudioProcessor::releaseResources()
 {
+    crossover.reset();
 }
 
 #ifndef JucePlugin_PreferredChannelConfigurations
