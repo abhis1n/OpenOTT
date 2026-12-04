@@ -291,8 +291,8 @@ private:
 
 /**
  * 3-zone band threshold & RMS/GR bar meter matching MyVUMeter in OTT.vst3.
- * Drag horizontally to adjust band threshold; Alt+click or Right-click on the
- * left/right zones to bypass Upward/Downward compression for this band.
+ * Drag horizontally to adjust band threshold; Ctrl+left-click on the
+ * left/right zones to enable or disable Upward/Downward compression for this band.
  */
 class OTTVUMeter : public juce::Component
 {
@@ -378,30 +378,29 @@ public:
     void mouseDown (const juce::MouseEvent& e) override
     {
         const float w = static_cast<float> (getWidth());
-        if (w <= 0.0f)
+        if (w <= 0.0f || ! e.mods.isLeftButtonDown())
             return;
 
         const float upPos = dbToMeterNorm (static_cast<float> (computeUpThreshDb (band, threshNorm))) * w;
         const float dnPos = dbToMeterNorm (static_cast<float> (computeDnThreshDb (band, threshNorm))) * w;
 
-        const bool isBypassModifier = e.mods.isAltDown() || e.mods.isPopupMenu();
-        if (isBypassModifier)
+        if (e.mods.isCtrlDown() && ! e.mods.isAltDown() && ! e.mods.isShiftDown())
         {
             if (e.position.x >= 0.0f && e.position.x < upPos)
                 toggleBoolParam (bypUpParamId);
-            else if (e.position.x >= dnPos && e.position.x <= w)
+
+            const float dnMin = std::min (dnPos, w);
+            const float dnMax = std::max (dnPos, w);
+            if (e.position.x >= dnMin && e.position.x < dnMax)
                 toggleBoolParam (bypDnParamId);
             return;
         }
 
-        if (e.mods.isLeftButtonDown())
-        {
-            isDraggingThresh = true;
-            dragStartThresh = threshNorm;
-            dragStartNormX = e.position.x / w;
-            if (auto* param = apvts.getParameter (threshParamId))
-                param->beginChangeGesture();
-        }
+        isDraggingThresh = true;
+        dragStartThresh = threshNorm;
+        dragStartNormX = e.position.x / w;
+        if (auto* param = apvts.getParameter (threshParamId))
+            param->beginChangeGesture();
     }
 
     void mouseDrag (const juce::MouseEvent& e) override
